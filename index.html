@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Offers Dashboard</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: 'Segoe UI', Arial, sans-serif; background:#F0F2F8; }
+  button { font-family: inherit; }
+  select { font-family: inherit; }
+  .header { background: linear-gradient(135deg,#1A237E,#3949AB); color:white; padding:22px 20px 18px; }
+  .header-inner { max-width:1120px; margin:0 auto; }
+  .header-top { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; }
+  .header-top h1 { margin:0; font-size:20px; font-weight:700; }
+  .header-top p { margin:4px 0 0; opacity:0.75; font-size:12px; }
+  .header-actions { display:flex; gap:8px; align-items:center; }
+  .btn-pill { font-size:12px; padding:5px 12px; border-radius:20px; border:1px solid rgba(255,255,255,0.4); background:transparent; color:white; cursor:pointer; }
+  .btn-pill.active { background:#FFD54F; color:#333; font-weight:600; }
+  .btn-pill.fav { font-weight:600; }
+  .lang-pills { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .lang-pill { border-radius:20px; padding:3px 10px; font-size:11px; font-weight:600; cursor:pointer; background:rgba(255,255,255,0.15); color:white; border:1px solid rgba(255,255,255,0.3); }
+  .lang-pill.active { background:white; }
+
+  .container { max-width:1120px; margin:0 auto; padding:14px 14px 40px; }
+
+  .stats-bar { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-bottom:14px; }
+  .stat-card { background:white; border-radius:10px; padding:10px 12px; box-shadow:0 1px 4px rgba(0,0,0,0.07); border-left:3px solid #1A237E; }
+  .stat-val { font-size:18px; font-weight:700; }
+  .stat-label { font-size:11px; color:#888; margin-top:2px; }
+
+  .filters-panel { background:white; border-radius:12px; padding:14px 16px; margin-bottom:14px; box-shadow:0 1px 4px rgba(0,0,0,0.07); }
+  .filters-row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .filters-title { font-size:12px; font-weight:700; color:#444; }
+  .filter-item { display:flex; align-items:center; gap:4px; }
+  .filter-item label { font-size:11px; color:#888; white-space:nowrap; }
+  .filter-item select { font-size:11px; border:1px solid #ddd; border-radius:6px; padding:3px 6px; background:white; cursor:pointer; max-width:150px; }
+
+  .toggle-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .toggle-row .quick-label { font-size:11px; color:#888; }
+  .toggle-chip { font-size:11px; padding:4px 10px; border-radius:16px; border:1px solid #ddd; background:white; color:#666; cursor:pointer; }
+  .toggle-chip.active { border:1px solid #3949AB; background:#E8EAF6; color:#1A237E; font-weight:700; }
+  .view-toggle { margin-left:auto; display:flex; gap:6px; }
+  .view-btn { font-size:11px; padding:4px 10px; border-radius:6px; border:1px solid #ddd; background:white; color:#555; cursor:pointer; }
+  .view-btn.active { background:#1A237E; color:white; font-weight:700; }
+
+  .empty-state { text-align:center; padding:40px 20px; color:#999; background:white; border-radius:12px; }
+  .empty-state .icon { font-size:36px; }
+  .empty-state button { color:#3949AB; background:none; border:none; cursor:pointer; font-weight:600; }
+
+  .cards-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:12px; }
+  .card { background:white; border-radius:12px; box-shadow:0 1px 6px rgba(0,0,0,0.08); overflow:hidden; border:1px solid #E8EAF6; position:relative; }
+  .card.hold { border:2px solid #FFCC02; }
+  .card.hold::before { content:""; position:absolute; top:0; left:0; right:0; height:3px; background:#FFC107; }
+  .card-header { background:#F5F5FF; padding:10px 12px; display:flex; justify-content:space-between; align-items:flex-start; }
+  .card.hold .card-header { background:#FFFDE7; }
+  .card-name { font-weight:700; font-size:14px; color:#1A237E; }
+  .card-badges { display:flex; gap:6px; margin-top:4px; flex-wrap:wrap; }
+  .badge { border-radius:10px; padding:1px 7px; font-size:10px; font-weight:600; border:1px solid transparent; }
+  .fav-btn { background:none; border:none; font-size:18px; cursor:pointer; line-height:1; padding:2px; opacity:0.3; }
+  .fav-btn.active { opacity:1; }
+  .card-body { padding:10px 12px; font-size:12px; }
+  .salary-box { border-radius:8px; padding:6px 10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; }
+  .salary-box span { font-size:13px; font-weight:700; }
+  .kpi-line { font-size:11px; color:#555; margin-bottom:6px; padding-left:4px; }
+  .row-line { display:flex; gap:5px; margin-bottom:4px; align-items:flex-start; }
+  .row-icon { font-size:12px; min-width:16px; }
+  .row-label { color:#999; min-width:75px; font-size:11px; }
+  .row-value { color:#333; font-size:11px; }
+  .benefits-section { border-top:1px solid #F0F0F0; margin-top:8px; padding-top:8px; }
+  .benefits-title { font-size:11px; font-weight:600; color:#888; margin-bottom:5px; }
+  .benefits-chips { display:flex; gap:5px; flex-wrap:wrap; }
+  .chip { border-radius:10px; padding:2px 7px; font-size:10px; font-weight:600; }
+  .girls-note { font-size:11px; color:#7B1FA2; margin-top:6px; }
+  .notes-box { margin-top:8px; background:#F5F5FF; border-radius:6px; padding:5px 8px; font-size:11px; color:#3949AB; border-left:3px solid #7986CB; }
+
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:11px; background:white; border-radius:12px; overflow:hidden; box-shadow:0 1px 6px rgba(0,0,0,0.08); }
+  thead tr { background:#1A237E; color:white; }
+  th { padding:9px 8px; text-align:left; font-size:10px; font-weight:600; white-space:nowrap; }
+  td { padding:7px 8px; }
+  tbody tr { border-bottom:1px solid #EEE; }
+  tbody tr:nth-child(even) { background:#FAFAFA; }
+  .table-fav-btn { background:none; border:none; cursor:pointer; font-size:14px; opacity:0.2; }
+  .table-fav-btn.active { opacity:1; }
+  .lang-tag { border-radius:10px; padding:1px 6px; font-weight:600; font-size:10px; }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+const companies = [
+  { name: "Teleperformance", language: "English", status: "active", salary: "Up to 20,000 EGP", salaryNum: 20000, salaryMin: 20000, experience: false, shiftType: "rotational", shift: "Rotational", location: "5th Settlement, New Cairo", locationArea: "New Cairo", education: "Grads & Undergrads", allowsDropouts: false, maxAge: 45, insurance: true, transport: "Provided", transportGirls: "Door to door", training: "Paid", kpis: null, interviewType: "onsite", notes: "Voice note required (2 mins English)", hybrid: false },
+  { name: "Concentrix", language: "English", status: "active", salary: "14,000 – 18,000 EGP + 25%", salaryNum: 18000, salaryMin: 14000, experience: false, shiftType: "rotational", shift: "Rotational (9 hrs/day)", location: "6 October / Maadi / 5th Settlement", locationArea: "Multiple", education: "Grads Only", allowsDropouts: false, maxAge: 40, insurance: true, transport: "Provided", transportGirls: "Door to door", training: "Paid", kpis: "Up to 3,500 EGP", interviewType: "onsite", notes: "KPI + COLA 1,700 + Overnight 1,200", hybrid: false },
+  { name: "Eclerx", language: "English", status: "active", salary: "Not specified", salaryNum: 0, salaryMin: 0, experience: false, shiftType: "rotational", shift: "Rotational (Morning/Night/Overnight)", location: "Maadi Technological Park", locationArea: "Maadi", education: "Grads Only", allowsDropouts: false, maxAge: 40, insurance: null, transport: "Door to door (overnight)", transportGirls: "Door to door (overnight)", training: null, kpis: null, interviewType: "onsite", notes: "Versant English Assessment required", hybrid: false },
+  { name: "TTC", language: "English", status: "active", salary: "12,000 EGP Net + Commissions", salaryNum: 12000, salaryMin: 12000, experience: false, shiftType: "fixed", shift: "Fixed: 3 PM – 11 PM", location: "Makram Ebid, Nasr City", locationArea: "Nasr City", education: "Grads & Undergrads", allowsDropouts: false, maxAge: 28, insurance: null, transport: "Provided", transportGirls: "Provided", training: "Paid", kpis: null, interviewType: "onsite", notes: "Fixed Sat & Sun off • Telesales (US)", hybrid: false },
+  { name: "Sutherland", language: "English", status: "active", salary: "15,500 EGP Net", salaryNum: 15500, salaryMin: 15500, experience: false, shiftType: "rotational", shift: "Rotational", location: "New Cairo", locationArea: "New Cairo", education: "Grads & Dropouts", allowsDropouts: true, maxAge: 40, insurance: null, transport: null, transportGirls: null, training: null, kpis: null, interviewType: "onsite", notes: "Tech Allowance 1,800 + Overnight 1,100 • Technical Support", hybrid: false },
+  { name: "HSBC", language: "English", status: "active", salary: "Up to 15,700 EGP", salaryNum: 15700, salaryMin: 15700, experience: false, shiftType: "rotational", shift: "Rotational (9 hrs/day)", location: "Smart Village", locationArea: "Smart Village", education: "Grads Only", allowsDropouts: false, maxAge: 30, insurance: true, transport: "Pickup points", transportGirls: "Door to door", training: "Paid", kpis: "Quarterly bonuses", interviewType: "onsite", notes: "Hybrid after 6 months • Max 3 yrs exp after grad", hybrid: true },
+  { name: "IGT", language: "English", status: "active", salary: "16,000 EGP Net", salaryNum: 16000, salaryMin: 16000, experience: true, shiftType: "rotational", shift: "Rotational 24/7", location: "Building Vodafone", locationArea: "Other", education: "Grads Only", allowsDropouts: false, maxAge: 30, insurance: null, transport: null, transportGirls: null, training: null, kpis: null, interviewType: "onsite", notes: "C1 English required • Experience is a must", hybrid: false },
+  { name: "IGT", language: "French", status: "active", salary: "26,000 EGP", salaryNum: 26000, salaryMin: 26000, experience: true, shiftType: "rotational", shift: "Rotational", location: "Building Vodafone", locationArea: "Other", education: "Grads Only", allowsDropouts: false, maxAge: 45, insurance: null, transport: "After 9 PM", transportGirls: "Door to door after 9 PM", training: null, kpis: null, interviewType: "onsite", notes: "French B2/B1 + English", hybrid: false },
+  { name: "IGT", language: "Spanish", status: "active", salary: "22,500 EGP", salaryNum: 22500, salaryMin: 22500, experience: true, shiftType: "rotational", shift: "Rotational (5 days/2 off)", location: "Maadi", locationArea: "Maadi", education: "Grads Only", allowsDropouts: false, maxAge: null, insurance: true, transport: "Provided", transportGirls: "Door to door", training: "Paid", kpis: null, interviewType: "onsite", notes: "Monolingual Spanish account", hybrid: false },
+  { name: "VXI", language: "English", status: "hold", salary: "Up to 19,000 EGP Gross", salaryNum: 19000, salaryMin: 19000, experience: false, shiftType: "rotational", shift: "Rotational (3 PM – 7 AM)", location: "Online Interview", locationArea: "Other", education: "Grads & Dropouts", allowsDropouts: true, maxAge: 40, insurance: null, transport: "Pickup points", transportGirls: "Door to door after 11 PM", training: null, kpis: "Included", interviewType: "online", notes: "No commitments for 6 months required", hybrid: false },
+  { name: "Alorica (Airline)", language: "English", status: "active", salary: "19,375 EGP Gross", salaryNum: 19375, salaryMin: 19375, experience: false, shiftType: "rotational", shift: "Rotational (5 days/2 off)", location: "Sheikh Zayed", locationArea: "Sheikh Zayed", education: "Grads & Dropouts", allowsDropouts: true, maxAge: 40, insurance: true, transport: "Provided", transportGirls: "Provided", training: "Paid", kpis: "1,938 EGP", interviewType: "online", notes: "Airline US Market • Travel Agent account", hybrid: false },
+  { name: "Alorica (Online Market)", language: "English", status: "active", salary: "19,375 EGP Gross", salaryNum: 19375, salaryMin: 19375, experience: false, shiftType: "rotational", shift: "Rotational (5 days/2 off)", location: "Sheikh Zayed", locationArea: "Sheikh Zayed", education: "Grads & Dropouts", allowsDropouts: true, maxAge: 40, insurance: true, transport: "Provided", transportGirls: "Provided", training: "Paid", kpis: "1,938 EGP", interviewType: "online", notes: "Online Marketplace (Amazon/Jumia) US Market", hybrid: false },
+  { name: "Alorica (Medical)", language: "English", status: "hold", salary: "19,375 EGP Gross", salaryNum: 19375, salaryMin: 19375, experience: false, shiftType: "rotational", shift: "Rotational (5 days/2 off)", location: "Sheikh Zayed", locationArea: "Sheikh Zayed", education: "Grads & Dropouts", allowsDropouts: true, maxAge: 40, insurance: true, transport: "Provided", transportGirls: "Provided", training: "Paid", kpis: "1,938 EGP", interviewType: "online", notes: "Medical Insurance account • Older customers", hybrid: false },
+  { name: "Konecta", language: "English", status: "hold", salary: "15,000 + 3,000 Variable", salaryNum: 15000, salaryMin: 15000, experience: false, shiftType: "fixed", shift: "Fixed (8 AM – 5 PM)", location: "Rehab", locationArea: "Other", education: "Grads Only", allowsDropouts: false, maxAge: 40, insurance: null, transport: "NOT provided", transportGirls: "NOT provided", training: null, kpis: null, interviewType: "online", notes: "Hybrid after 3 months • No transport", hybrid: true },
+  { name: "TTEC", language: "English", status: "active", salary: "20,328 – 26,400 EGP Gross", salaryNum: 26400, salaryMin: 20328, experience: true, shiftType: "rotational", shift: "Rotational (from 2 PM, last 6 AM)", location: "Maadi Technology Park", locationArea: "Maadi", education: "Grads & Dropouts", allowsDropouts: true, maxAge: null, insurance: null, transport: "Provided", transportGirls: "Door to door after 10 PM", training: null, kpis: null, interviewType: "onsite", notes: "Experience required • Package depends on exp", hybrid: false },
+  { name: "TTEC", language: "French", status: "active", salary: "33,428 EGP", salaryNum: 33428, salaryMin: 33428, experience: true, shiftType: "rotational", shift: "Rotational 24/7", location: "Maadi Technology Park", locationArea: "Maadi", education: "Grads & Dropouts", allowsDropouts: true, maxAge: 55, insurance: null, transport: "Provided", transportGirls: "Door to door after 10 PM", training: null, kpis: null, interviewType: "onsite", notes: "French B2+/C1 + English B2 • Sales/CS exp", hybrid: false },
+  { name: "TTEC", language: "Spanish", status: "active", salary: "33,428 EGP", salaryNum: 33428, salaryMin: 33428, experience: true, shiftType: "rotational", shift: "Rotational 24/7", location: "Maadi Technology Park", locationArea: "Maadi", education: "Grads & Dropouts", allowsDropouts: true, maxAge: 55, insurance: null, transport: "Provided", transportGirls: "Door to door after 10 PM", training: null, kpis: null, interviewType: "onsite", notes: "Spanish B2+/C1 + English B2", hybrid: false },
+  { name: "TTEC", language: "Dutch", status: "active", salary: "64,394 EGP", salaryNum: 64394, salaryMin: 64394, experience: true, shiftType: "rotational", shift: "Rotational 24/7", location: "Maadi Technology Park", locationArea: "Maadi", education: "Grads & Dropouts", allowsDropouts: true, maxAge: 55, insurance: null, transport: "Provided", transportGirls: "Door to door after 10 PM", training: null, kpis: null, interviewType: "onsite", notes: "Dutch B2+/C1 + English B2", hybrid: false },
+  { name: "TTEC", language: "German", status: "active", salary: "48,500 EGP", salaryNum: 48500, salaryMin: 48500, experience: true, shiftType: "rotational", shift: "Rotational 24/7", location: "Maadi Technology Park", locationArea: "Maadi", education: "Grads & Dropouts", allowsDropouts: true, maxAge: 55, insurance: null, transport: "Provided", transportGirls: "Door to door after 10 PM", training: null, kpis: null, interviewType: "onsite", notes: "German B2+/C1 + English B2", hybrid: false },
+  { name: "TTEC", language: "Italian", status: "active", salary: "33,428 EGP", salaryNum: 33428, salaryMin: 33428, experience: true, shiftType: "rotational", shift: "Rotational 24/7", location: "Maadi Technology Park", locationArea: "Maadi", education: "Grads & Dropouts", allowsDropouts: true, maxAge: 55, insurance: null, transport: "Provided", transportGirls: "Door to door after 10 PM", training: null, kpis: null, interviewType: "onsite", notes: "Italian B2+/C1 + English B2", hybrid: false },
+  { name: "Teleperformance", language: "French", status: "active", salary: "Up to 25,000 EGP", salaryNum: 25000, salaryMin: 25000, experience: false, shiftType: "rotational", shift: "Rotational (night shifts)", location: "5th Settlement (TP Katamya)", locationArea: "New Cairo", education: "Grads Only", allowsDropouts: false, maxAge: 45, insurance: true, transport: "Provided (Cairo/Giza)", transportGirls: "Door to door", training: "Paid", kpis: "Paid in Euro", interviewType: "onsite", notes: "Promotion after 6 months • KPIs in Euro", hybrid: false },
+  { name: "Teleperformance", language: "German", status: "active", salary: "34,700 EGP", salaryNum: 34700, salaryMin: 34700, experience: true, shiftType: "fixed", shift: "Fixed: 9 AM – 6 PM", location: "5th Settlement (TP Katamya)", locationArea: "New Cairo", education: "Grads Only", allowsDropouts: false, maxAge: null, insurance: true, transport: "Provided (Cairo/Giza)", transportGirls: "Door to door", training: null, kpis: null, interviewType: "onsite", notes: "Stable fixed shift • Experience required", hybrid: false },
+  { name: "Teleperformance", language: "Spanish", status: "active", salary: "Up to 26,000 EGP", salaryNum: 26000, salaryMin: 26000, experience: false, shiftType: "rotational", shift: "Rotational (night shifts)", location: "5th Settlement (TP Katamya)", locationArea: "New Cairo", education: "Grads & Undergrads", allowsDropouts: false, maxAge: 45, insurance: true, transport: "Provided", transportGirls: "Door to door", training: "Paid", kpis: "Paid in Euro", interviewType: "onsite", notes: "KPIs in Euro • Promotion after 6 months", hybrid: false },
+  { name: "Teleperformance", language: "Turkish", status: "active", salary: "Up to 24,000 EGP", salaryNum: 24000, salaryMin: 24000, experience: false, shiftType: "rotational", shift: "Rotational (night shifts)", location: "5th Settlement (TP Katamya)", locationArea: "New Cairo", education: "Grads & Undergrads", allowsDropouts: false, maxAge: 45, insurance: true, transport: "Provided", transportGirls: "Door to door", training: "Paid", kpis: "Paid in Euro", interviewType: "onsite", notes: "KPIs in Euro • Promotion after 6 months", hybrid: false },
+  { name: "E&", language: "English", status: "hold", salary: "11,313 + 2,187 Variable", salaryNum: 11313, salaryMin: 11313, experience: false, shiftType: "rotational", shift: "Rotational", location: "Maadi (Degla)", locationArea: "Maadi", education: "Grads Only", allowsDropouts: false, maxAge: 32, insurance: null, transport: null, transportGirls: null, training: null, kpis: null, interviewType: "online", notes: "Males only • B1+ English", hybrid: false },
+];
+
+const langColors = {
+  English: { bg: "#E8F4FD", text: "#1565C0", border: "#90CAF9" },
+  French:  { bg: "#F3E5F5", text: "#6A1B9A", border: "#CE93D8" },
+  German:  { bg: "#FFF3E0", text: "#E65100", border: "#FFCC02" },
+  Spanish: { bg: "#E8F5E9", text: "#1B5E20", border: "#A5D6A7" },
+  Dutch:   { bg: "#FCE4EC", text: "#880E4F", border: "#F48FB1" },
+  Italian: { bg: "#FFF8E1", text: "#F57F17", border: "#FFE082" },
+  Turkish: { bg: "#E0F2F1", text: "#004D40", border: "#80CBC4" },
+};
+
+const allLanguages = [...new Set(companies.map((c) => c.language))];
+const allCompanyNames = [...new Set(companies.map((c) => c.name))];
+const allAreas = [...new Set(companies.map((c) => c.locationArea))];
+
+const SALARY_RANGES = [
+  { label: "All", min: 0, max: Infinity },
+  { label: "Under 15K", min: 0, max: 14999 },
+  { label: "15K – 25K", min: 15000, max: 24999 },
+  { label: "25K – 40K", min: 25000, max: 39999 },
+  { label: "Above 40K", min: 40000, max: Infinity },
+];
+
+// ---- state ----
+let state = {
+  filterLang: "All",
+  filterExp: "All",
+  filterStatus: "active",
+  filterCompany: "All",
+  filterShift: "All",
+  filterArea: "All",
+  filterSalary: "All",
+  filterInterview: "All",
+  filterDropouts: false,
+  filterGirlsTransport: false,
+  filterInsurance: false,
+  filterTraining: false,
+  filterHybrid: false,
+  sortBy: "salary",
+  view: "cards",
+  favorites: [],
+  showFavOnly: false,
+};
+
+function esc(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function getFiltered() {
+  const salaryRange = SALARY_RANGES.find(r => r.label === state.filterSalary) || SALARY_RANGES[0];
+  return companies
+    .filter(c => state.filterLang === "All" || c.language === state.filterLang)
+    .filter(c => state.filterExp === "All" || (state.filterExp === "no" ? !c.experience : c.experience))
+    .filter(c => state.filterStatus === "All" || c.status === state.filterStatus)
+    .filter(c => state.filterCompany === "All" || c.name === state.filterCompany)
+    .filter(c => state.filterShift === "All" || c.shiftType === state.filterShift)
+    .filter(c => state.filterArea === "All" || c.locationArea === state.filterArea)
+    .filter(c => state.filterInterview === "All" || c.interviewType === state.filterInterview)
+    .filter(c => !state.filterDropouts || c.allowsDropouts)
+    .filter(c => !state.filterGirlsTransport || (c.transportGirls && !c.transportGirls.toLowerCase().includes("not")))
+    .filter(c => !state.filterInsurance || c.insurance)
+    .filter(c => !state.filterTraining || c.training === "Paid")
+    .filter(c => !state.filterHybrid || c.hybrid)
+    .filter(c => c.salaryNum >= salaryRange.min && c.salaryNum <= salaryRange.max)
+    .filter(c => !state.showFavOnly || state.favorites.includes(`${c.name}-${c.language}`))
+    .sort((a, b) => {
+      if (state.sortBy === "salary") return b.salaryNum - a.salaryNum;
+      if (state.sortBy === "name") return a.name.localeCompare(b.name);
+      if (state.sortBy === "lang") return a.language.localeCompare(b.language);
+      return 0;
+    });
+}
+
+function toggleFav(key) {
+  const idx = state.favorites.indexOf(key);
+  if (idx >= 0) state.favorites.splice(idx, 1);
+  else state.favorites.push(key);
+  render();
+}
+
+function resetFilters() {
+  state.filterLang = "All"; state.filterExp = "All"; state.filterStatus = "active";
+  state.filterCompany = "All"; state.filterShift = "All"; state.filterArea = "All";
+  state.filterSalary = "All"; state.filterInterview = "All";
+  state.filterDropouts = false; state.filterGirlsTransport = false;
+  state.filterInsurance = false; state.filterTraining = false; state.filterHybrid = false;
+  state.showFavOnly = false;
+  render();
+}
+
+function renderRow(icon, label, valueHtml) {
+  return `<div class="row-line"><span class="row-icon">${icon}</span><span class="row-label">${label}:</span><span class="row-value">${valueHtml}</span></div>`;
+}
+
+function renderChip(text, color, bg) {
+  return `<span class="chip" style="color:${color};background:${bg}">${text}</span>`;
+}
+
+function renderCard(c, i) {
+  const lc = langColors[c.language] || { bg: "#eee", text: "#333", border: "#ccc" };
+  const key = `${c.name}-${c.language}`;
+  const isFav = state.favorites.includes(key);
+  const salaryBg = c.salaryNum >= 25000 ? "#E8F5E9" : c.salaryNum >= 15000 ? "#F3F8FF" : "#FFF8E1";
+  const salaryColor = c.salaryNum >= 25000 ? "#1B5E20" : c.salaryNum >= 15000 ? "#1A237E" : "#E65100";
+
+  let badges = `<span class="badge" style="background:${lc.bg};color:${lc.text};border-color:${lc.border}">🌍 ${esc(c.language)}</span>`;
+  badges += c.status === "active"
+    ? `<span class="badge" style="background:#E8F5E9;color:#2E7D32">✅ Active</span>`
+    : `<span class="badge" style="background:#FFF3E0;color:#E65100">⏸ Hold</span>`;
+  if (c.interviewType === "online") badges += `<span class="badge" style="background:#E3F2FD;color:#1565C0">💻 Online</span>`;
+  if (c.hybrid) badges += `<span class="badge" style="background:#F3E5F5;color:#6A1B9A">🏠 Hybrid</span>`;
+
+  let rows = "";
+  rows += renderRow("💼", "Experience", c.experience
+    ? `<span style="color:#C62828;font-weight:600">Required ✗</span>`
+    : `<span style="color:#2E7D32;font-weight:600">Not Required ✓</span>`);
+  rows += renderRow("🎓", "Education", esc(c.education));
+  rows += renderRow("🕐", "Shift", `<span style="color:${c.shiftType === "fixed" ? "#1B5E20" : "#555"}">${esc(c.shift)}</span>`);
+  rows += renderRow("📍", "Location", esc(c.location));
+  if (c.maxAge) rows += renderRow("🎂", "Max Age", `${c.maxAge} years`);
+
+  let chips = "";
+  if (c.insurance) chips += renderChip("🏥 Insurance", "#1565C0", "#E3F2FD");
+  if (c.training === "Paid") chips += renderChip("📚 Paid Training", "#E65100", "#FBE9E7");
+  if (c.transportGirls && !c.transportGirls.toLowerCase().includes("not")) chips += renderChip("👩 D2D Girls", "#6A1B9A", "#F3E5F5");
+  if (c.allowsDropouts) chips += renderChip("🎓 Dropouts OK", "#2E7D32", "#E8F5E9");
+  if (c.hybrid) chips += renderChip("🏠 Hybrid", "#00695C", "#E0F2F1");
+  if (c.shiftType === "fixed") chips += renderChip("📅 Fixed Shift", "#1A237E", "#E8EAF6");
+
+  return `
+    <div class="card ${c.status === "hold" ? "hold" : ""}">
+      <div class="card-header">
+        <div>
+          <div class="card-name">${esc(c.name)}</div>
+          <div class="card-badges">${badges}</div>
+        </div>
+        <button class="fav-btn ${isFav ? "active" : ""}" title="Save to favorites" onclick="toggleFav('${key.replace(/'/g, "\\'")}')">⭐</button>
+      </div>
+      <div class="card-body">
+        <div class="salary-box" style="background:${salaryBg}">
+          <span style="color:${salaryColor}">💰 ${esc(c.salary)}</span>
+        </div>
+        ${c.kpis ? `<div class="kpi-line">🎯 KPIs: ${esc(c.kpis)}</div>` : ""}
+        ${rows}
+        <div class="benefits-section">
+          <div class="benefits-title">BENEFITS</div>
+          <div class="benefits-chips">${chips}</div>
+          ${c.transportGirls ? `<div class="girls-note">👩 Girls: ${esc(c.transportGirls)}</div>` : ""}
+        </div>
+        ${c.notes ? `<div class="notes-box">💡 ${esc(c.notes)}</div>` : ""}
+      </div>
+    </div>
+  `;
+}
+
+function renderTableRow(c, i) {
+  const lc = langColors[c.language] || { bg: "#eee", text: "#333" };
+  const key = `${c.name}-${c.language}`;
+  const isFav = state.favorites.includes(key);
+  const salaryColor = c.salaryNum >= 25000 ? "#1B5E20" : c.salaryNum >= 15000 ? "#1A237E" : "#E65100";
+  const girlsColor = c.transportGirls && !c.transportGirls.toLowerCase().includes("not") ? "#7B1FA2" : "#bbb";
+
+  return `
+    <tr>
+      <td><button class="table-fav-btn ${isFav ? "active" : ""}" onclick="toggleFav('${key.replace(/'/g, "\\'")}')">⭐</button></td>
+      <td style="font-weight:700;color:#1A237E;white-space:nowrap">${esc(c.name)}</td>
+      <td><span class="lang-tag" style="background:${lc.bg};color:${lc.text}">${esc(c.language)}</span></td>
+      <td><span style="color:${c.status === "active" ? "#2E7D32" : "#E65100"};font-weight:700">${c.status === "active" ? "✅" : "⏸"}</span></td>
+      <td style="font-weight:600;color:${salaryColor};white-space:nowrap">${esc(c.salary)}</td>
+      <td style="color:#555">${esc(c.kpis) || "—"}</td>
+      <td>${c.experience ? `<span style="color:#C62828">Required</span>` : `<span style="color:#2E7D32">Not needed</span>`}</td>
+      <td style="white-space:nowrap">${esc(c.education)}</td>
+      <td><span style="color:${c.shiftType === "fixed" ? "#1B5E20" : "#555"}">${esc(c.shift)}</span></td>
+      <td style="white-space:nowrap">${esc(c.location)}</td>
+      <td>${c.maxAge || "—"}</td>
+      <td style="color:${girlsColor}">${esc(c.transportGirls) || "—"}</td>
+      <td>${c.insurance ? "✓" : "—"}</td>
+      <td>${esc(c.training) || "—"}</td>
+      <td>${c.interviewType === "online" ? "💻" : "🏢"}</td>
+      <td style="color:#555;max-width:160px;font-size:10px">${esc(c.notes)}</td>
+    </tr>
+  `;
+}
+
+function renderSelect(label, value, onchangeFn, opts) {
+  const optionsHtml = opts.map(o => {
+    if (typeof o === "string") {
+      return `<option value="${esc(o)}" ${o === value ? "selected" : ""}>${esc(o)}</option>`;
+    }
+    return `<option value="${esc(o.v)}" ${o.v === value ? "selected" : ""}>${esc(o.l)}</option>`;
+  }).join("");
+  return `
+    <div class="filter-item">
+      <label>${label}:</label>
+      <select onchange="${onchangeFn}(this.value)">${optionsHtml}</select>
+    </div>
+  `;
+}
+
+function render() {
+  const filtered = getFiltered();
+  const activeCount = companies.filter(c => c.status === "active").length;
+  const topSalary = [...companies].sort((a, b) => b.salaryNum - a.salaryNum)[0];
+
+  const langPills = allLanguages.map(lang => {
+    const col = langColors[lang] || {};
+    const cnt = companies.filter(c => c.language === lang).length;
+    const isActive = state.filterLang === lang;
+    return `<button class="lang-pill ${isActive ? "active" : ""}"
+      style="${isActive ? `color:${col.text || "#333"};border-color:${col.border || "#ccc"}` : ""}"
+      onclick="setFilterLang('${lang.replace(/'/g, "\\'")}')">${esc(lang)} (${cnt})</button>`;
+  }).join("");
+
+  const stats = [
+    { label: "Showing", val: `${filtered.length} offers`, color: "#1A237E" },
+    { label: "Active offers", val: activeCount, color: "#2E7D32" },
+    { label: "No Experience", val: companies.filter(c => !c.experience).length, color: "#00695C" },
+    { label: "Door to Door 👩", val: companies.filter(c => c.transportGirls && !c.transportGirls.toLowerCase().includes("not")).length, color: "#6A1B9A" },
+    { label: "With Insurance", val: companies.filter(c => c.insurance).length, color: "#1565C0" },
+    { label: "Paid Training", val: companies.filter(c => c.training === "Paid").length, color: "#E65100" },
+  ];
+  const statsHtml = stats.map(s => `
+    <div class="stat-card" style="border-left-color:${s.color}">
+      <div class="stat-val" style="color:${s.color}">${s.val}</div>
+      <div class="stat-label">${s.label}</div>
+    </div>
+  `).join("");
+
+  const dropdowns = [
+    renderSelect("Company", state.filterCompany, "setFilterCompany", ["All", ...allCompanyNames]),
+    renderSelect("Language", state.filterLang, "setFilterLang", ["All", ...allLanguages]),
+    renderSelect("Experience", state.filterExp, "setFilterExp", [{v:"All",l:"All"},{v:"no",l:"No Exp Needed"},{v:"yes",l:"Exp Required"}]),
+    renderSelect("Status", state.filterStatus, "setFilterStatus", [{v:"All",l:"All"},{v:"active",l:"✅ Active"},{v:"hold",l:"⏸ Hold"}]),
+    renderSelect("Shift", state.filterShift, "setFilterShift", [{v:"All",l:"All"},{v:"fixed",l:"Fixed"},{v:"rotational",l:"Rotational"}]),
+    renderSelect("Salary", state.filterSalary, "setFilterSalary", SALARY_RANGES.map(r => r.label)),
+    renderSelect("Area", state.filterArea, "setFilterArea", ["All", ...allAreas]),
+    renderSelect("Interview", state.filterInterview, "setFilterInterview", [{v:"All",l:"All"},{v:"onsite",l:"🏢 Onsite"},{v:"online",l:"💻 Online"}]),
+    renderSelect("Sort by", state.sortBy, "setSortBy", [{v:"salary",l:"💰 Salary High→Low"},{v:"name",l:"🏢 Company"},{v:"lang",l:"🌍 Language"}]),
+  ].join("");
+
+  const quickToggles = [
+    { label: "👩 Girls D2D", key: "filterGirlsTransport" },
+    { label: "🏥 Insurance", key: "filterInsurance" },
+    { label: "📚 Paid Training", key: "filterTraining" },
+    { label: "🎓 Dropouts OK", key: "filterDropouts" },
+    { label: "🏠 Hybrid Option", key: "filterHybrid" },
+  ].map(t => `<button class="toggle-chip ${state[t.key] ? "active" : ""}" onclick="toggleBool('${t.key}')">${t.label}</button>`).join("");
+
+  let bodyHtml = "";
+  if (filtered.length === 0) {
+    bodyHtml = `
+      <div class="empty-state">
+        <div class="icon">🔍</div>
+        <p>No offers match these filters. <button onclick="resetFilters()">Reset filters</button></p>
+      </div>
+    `;
+  } else if (state.view === "cards") {
+    bodyHtml = `<div class="cards-grid">${filtered.map(renderCard).join("")}</div>`;
+  } else {
+    bodyHtml = `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              ${["★","Company","Language","Status","Salary","KPIs","Exp","Education","Shift","Location","Age","Girls Transport","Insurance","Training","Interview","Notes"].map(h => `<th>${h}</th>`).join("")}
+            </tr>
+          </thead>
+          <tbody>${filtered.map(renderTableRow).join("")}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  document.getElementById("app").innerHTML = `
+    <div class="header">
+      <div class="header-inner">
+        <div class="header-top">
+          <div>
+            <h1>📋 Job Offers Dashboard</h1>
+            <p>${companies.length} offers • ${activeCount} active • ${companies.length - activeCount} on hold • Top salary: ${topSalary.salaryNum.toLocaleString()} EGP (${esc(topSalary.name)} ${esc(topSalary.language)})</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn-pill fav ${state.showFavOnly ? "active" : ""}" onclick="toggleShowFavOnly()">⭐ Favorites (${state.favorites.length})</button>
+            <button class="btn-pill" onclick="resetFilters()">↺ Reset</button>
+          </div>
+        </div>
+        <div class="lang-pills">${langPills}</div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="stats-bar">${statsHtml}</div>
+
+      <div class="filters-panel">
+        <div class="filters-row">
+          <span class="filters-title">🔍 Filters</span>
+          ${dropdowns}
+        </div>
+        <div class="toggle-row">
+          <span class="quick-label">Quick:</span>
+          ${quickToggles}
+          <div class="view-toggle">
+            <button class="view-btn ${state.view === "cards" ? "active" : ""}" onclick="setView('cards')">🃏 Cards</button>
+            <button class="view-btn ${state.view === "table" ? "active" : ""}" onclick="setView('table')">📊 Table</button>
+          </div>
+        </div>
+      </div>
+
+      ${bodyHtml}
+    </div>
+  `;
+}
+
+// ---- setters ----
+function setFilterLang(v) { state.filterLang = state.filterLang === v ? "All" : v; render(); }
+function setFilterExp(v) { state.filterExp = v; render(); }
+function setFilterStatus(v) { state.filterStatus = v; render(); }
+function setFilterCompany(v) { state.filterCompany = v; render(); }
+function setFilterShift(v) { state.filterShift = v; render(); }
+function setFilterArea(v) { state.filterArea = v; render(); }
+function setFilterSalary(v) { state.filterSalary = v; render(); }
+function setFilterInterview(v) { state.filterInterview = v; render(); }
+function setSortBy(v) { state.sortBy = v; render(); }
+function setView(v) { state.view = v; render(); }
+function toggleBool(key) { state[key] = !state[key]; render(); }
+function toggleShowFavOnly() { state.showFavOnly = !state.showFavOnly; render(); }
+
+render();
+</script>
+</body>
+</html>
